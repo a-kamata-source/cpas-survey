@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>企業フィランソロピー実態調査2026｜Connective-PAS</title>
 <meta name="description" content="「企業フィランソロピー白書2026」の制作に向けたアンケート調査です。企業の社会貢献が、人材・信用・ブランドといった企業価値にどうつながっているかを、業界・企業規模等を横断して明らかにします。所要 約10分・全34問。">
-<link rel="canonical" href="https://a-kamata-source.github.io/cpas-survey/">
+<link rel="canonical" href="https://survey.cnectv.com/">
 <meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="企業フィランソロピー実態調査2026｜Connective-PAS">
 <meta property="og:description" content="「企業フィランソロピー白書2026」の制作に向けたアンケート調査です。企業の社会貢献が、人材・信用・ブランドといった企業価値にどうつながっているかを、業界・企業規模等を横断して明らかにします。所要 約10分・全34問。">
-<meta property="og:url" content="https://a-kamata-source.github.io/cpas-survey/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "企業フィランソロピー実態調査2026", "url": "https://a-kamata-source.github.io/cpas-survey/", "inLanguage": "ja", "description": "「企業フィランソロピー白書2026」の制作に向けたアンケート調査です。企業の社会貢献が、人材・信用・ブランドといった企業価値にどうつながっているかを、業界・企業規模等を横断して明らかにします。所要 約10分・全34問。", "about": {"@type": "CreativeWork", "name": "企業フィランソロピー白書2026"}, "publisher": {"@type": "Organization", "name": "コネクティブ合同会社", "url": "https://www.cnectv.com"}}</script>
+<meta property="og:url" content="https://survey.cnectv.com/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "企業フィランソロピー実態調査2026", "url": "https://survey.cnectv.com/", "inLanguage": "ja", "description": "「企業フィランソロピー白書2026」の制作に向けたアンケート調査です。企業の社会貢献が、人材・信用・ブランドといった企業価値にどうつながっているかを、業界・企業規模等を横断して明らかにします。所要 約10分・全34問。", "about": {"@type": "CreativeWork", "name": "企業フィランソロピー白書2026"}, "publisher": {"@type": "Organization", "name": "コネクティブ合同会社", "url": "https://www.cnectv.com"}}</script>
 <!--
   v1.1（2026-07-02）社長フィードバック反映：
    ・その場のレーダー／全体平均比較＝廃止（ローンチ時は母数が無く比較が成立しない＝不誠実なため）。
@@ -200,6 +200,13 @@ footer{margin-top:28px;font-size:11px;color:var(--gray);text-align:center;line-h
       <div class="lbl">SURVEY 2026</div>
       <div class="big">ご回答ありがとうございました</div>
       <p>貴社のご回答は「企業フィランソロピー白書2026」の一次データとして、大切に扱います。</p>
+    </div>
+    <div class="card" id="send-fail" style="display:none;border:2px solid #d9534f">
+      <h2 class="sec">【お願い】ご回答が届いていない可能性があります</h2>
+      <p>社内ネットワークの設定により、送信が途中で止められたようです。お手数ですが、下のボタンからメールでお送りください（回答内容は入力済みです）。</p>
+      <p><a class="btn sm" id="fail-mail" href="#">回答をメールで送る</a></p>
+      <p style="font-size:13px">メールが立ち上がらない場合は、下の内容をコピーして a-kamata@cnectv.com 宛にお送りください。</p>
+      <textarea id="fail-text" readonly style="width:100%;height:160px;font-size:12px" onclick="this.select()"></textarea>
     </div>
     <div class="card">
       <h2 class="sec">御礼として</h2>
@@ -561,8 +568,14 @@ function submitAll(){
     intent:INTENT.map(x=>({id:x.id,v:ANS[x.id]??null,txt:ANS[x.id+"_txt"]||""})),
     axisNames:AX,axisScores:r.axis,overall:r.avg,stage:r.stage,weakAxis:r.weakAxis,
     scored:r.scored, noActivity:(ANS["Q1"]===3)};   /* ★集計対象かどうかをGAS側で判別できるようにする */
+  /* ★2026-12-04：送信失敗を検知する。以前は .catch(()=>{}) で失敗を握りつぶしていたため、
+     会社のネットワークで script.google.com が遮断されると、回答者には御礼画面が出るのに
+     回答は届かない状態だった。失敗したら御礼画面にメール送信の案内を出す。
+     no-cors のため、通信が通れば成功扱い（GAS側の処理結果までは見ない＝従来と同じ）。 */
+  const fail=$("send-fail"); if(fail) fail.style.display="none";
   if(CONFIG.GAS_URL){
-    fetch(CONFIG.GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)}).catch(()=>{});
+    fetch(CONFIG.GAS_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
+      .catch(()=>showSendFail(payload));
   }
   const cs = c ? "（"+c+"）" : "";   // 無記名のときは社名括弧を出さない
   const subj=encodeURIComponent("【結果説明・相談希望】実態調査に回答しました"+cs);
@@ -581,6 +594,33 @@ function submitAll(){
         'a-kamata@cnectv.com';
   }
   show("scr-thanks");
+}
+
+/* 送信できなかったときに、回答を読める形の文章にしてメールで送ってもらう */
+function showSendFail(p){
+  const L=[];
+  L.push("企業フィランソロピー実態調査2026　回答（送信エラーのためメールで送付）");
+  L.push("送信日時: "+p.ts);
+  L.push("会社名: "+p.company+" / 部署: "+p.dept+" / 役職: "+p.title+" / 氏名: "+p.name+" / メール: "+p.email);
+  L.push("白書の先行送付: "+p.wantReportLabel);
+  L.push("");
+  p.face.forEach(f=>L.push(f.id+": "+f.label));
+  JITTAI.forEach(j=>{const v=ANS[j.id]; if(v==null||(Array.isArray(v)&&!v.length))return;
+    L.push(j.id+": "+(Array.isArray(v)?v.map(i=>j.opts[i]).join("、"):j.opts[v]));});
+  MQ.forEach(m=>{const v=ANS[m.id]; if(v!=null)L.push(m.id+": "+m.opts[v].t);});
+  INTENT.forEach(x=>{const v=ANS[x.id]; let s="";
+    if(x.type==="textarea") s=v||"";
+    else if(Array.isArray(v)) s=v.map(i=>x.opts[i]).join("、");
+    else if(v!=null) s=x.opts[v];
+    if(ANS[x.id+"_txt"]) s+="（"+ANS[x.id+"_txt"]+"）";
+    if(s) L.push(x.id+": "+s);});
+  L.push("");
+  L.push("[data] "+JSON.stringify({face:p.face.map(f=>f.v),jittai:p.jittai.map(j=>j.v),maturity:p.maturity.map(m=>m.v),intent:p.intent.map(i=>i.v)}));
+  const text=L.join("\n");
+  $("fail-text").value=text;
+  $("fail-mail").href="mailto:"+CONFIG.MAIL_TO+"?subject="+encodeURIComponent("【実態調査】回答送付（送信エラー）"+(p.company?"（"+p.company+"）":""))+"&body="+encodeURIComponent(text);
+  $("send-fail").style.display="block";
+  window.scrollTo(0,0);
 }
 </script>
 </body>
